@@ -1,0 +1,3 @@
+fim_web/dist/
+nginx/logs/*.log
+mysql/datadir/
