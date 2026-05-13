@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Fim_avatar from "@/components/fim_avatar.vue";
-import {createApp, h, onMounted, ref, watch} from "vue";
+import {createApp, h, onMounted, onUnmounted, ref, watch, computed} from "vue";
 import type {
   fileMsg,
   imageMsg,
@@ -108,6 +108,57 @@ async function msgRemove() {
   eStore.setEventKey("history")
 }
 
+// 阅后即焚
+const burnMatch = computed(() => {
+  if (props.data.msg.type !== 1 || !props.data.msg.textMsg?.content) return null
+  const m = props.data.msg.textMsg.content.match(/^\[burn:(\d+)\]/)
+  return m ? { seconds: parseInt(m[1]), display: props.data.msg.textMsg.content.replace(/^\[burn:\d+\]/, '') } : null
+})
+const burnRemaining = ref(0)
+const burnExpired = ref(false)
+let burnTimer: any = null
+const BURN_KEY = 'fim_burn_seen'
+
+function markBurnSeen(msgID: number) {
+  const seen: number[] = JSON.parse(localStorage.getItem(BURN_KEY) || '[]')
+  if (!seen.includes(msgID)) {
+    seen.push(msgID)
+    localStorage.setItem(BURN_KEY, JSON.stringify(seen.slice(-500)))
+  }
+}
+
+function isBurnSeen(msgID: number): boolean {
+  const seen: number[] = JSON.parse(localStorage.getItem(BURN_KEY) || '[]')
+  return seen.includes(msgID)
+}
+
+onMounted(() => {
+  if (burnMatch.value) {
+    if (isBurnSeen(props.data.id)) {
+      burnExpired.value = true
+      return
+    }
+    markBurnSeen(props.data.id)
+    burnRemaining.value = burnMatch.value.seconds
+    burnTimer = setInterval(() => {
+      burnRemaining.value--
+      if (burnRemaining.value <= 0) {
+        clearInterval(burnTimer)
+        burnExpired.value = true
+        if (props.type === 'user') {
+          chatDeleteApi([props.data.id])
+        } else {
+          groupChatDeleteApi(Number(route.params.id), [props.data.id])
+        }
+      }
+    }, 1000)
+  }
+})
+
+onUnmounted(() => {
+  if (burnTimer) clearInterval(burnTimer)
+})
+
 defineExpose({
   closeCheck
 })
@@ -137,8 +188,10 @@ defineExpose({
         </el-text>
         <el-dropdown trigger="contextmenu">
           <div class="msg" :class="'t_' + props.data.msg.type" :msg_id="props.data.id">
-            <div class="text_msg" v-if="props.data.msg.type === 1">
-              {{ props.data.msg.textMsg?.content }}
+            <div class="text_msg" v-if="props.data.msg.type === 1 && !burnExpired" :class="{ burn_msg: burnMatch }">
+              <span v-if="burnMatch && burnRemaining > 0" class="burn_timer">🔥{{ burnRemaining }}s </span>
+              <span v-if="burnExpired" class="burn_gone">⌛ 已焚毁</span>
+              <template v-else>{{ burnMatch?.display || props.data.msg.textMsg?.content }}</template>
             </div>
             <image_msg v-else-if="props.data.msg.type === 2" :data="props.data.msg.imageMsg as imageMsg"></image_msg>
             <video_msg v-else-if="props.data.msg.type === 3" :data="props.data.msg.videoMsg as videoMsg"></video_msg>
@@ -174,6 +227,10 @@ defineExpose({
 </template>
 
 <style lang="scss">
+.burn_timer { color: #e6a23c; font-size: 12px; }
+.burn_msg { border: 1px dashed #e6a23c; }
+.burn_gone { color: #999; font-style: italic; font-size: 12px; }
+
 .fim_msg {
   display: flex;
   width: 100%;

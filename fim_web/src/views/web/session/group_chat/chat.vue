@@ -20,6 +20,7 @@ import Fim_video_upload from "@/components/chat/fim_video_upload.vue";
 import Fim_chat_ipt from "@/components/chat/fim_chat_ipt.vue";
 import Fim_event from "@/components/fim_event.vue";
 import Fim_voice from "@/components/chat/fim_voice.vue";
+import Fim_group_video_call from "@/components/chat/fim_group_video_call.vue";
 
 const store = useStore()
 const route = useRoute()
@@ -174,6 +175,7 @@ async function more() {
           <fim_video_upload :id="Number(route.params.id)" type="group"></fim_video_upload>
           <fim_file_upload :id="Number(route.params.id)" type="group"></fim_file_upload>
           <fim_voice :id="Number(route.params.id)" type="group"></fim_voice>
+          <fim_group_video_call :id="Number(route.params.id)"></fim_group_video_call>
         </div>
         <div class="group_msg_box">
           <div class="group_msg_tip" v-if="store.groupData.isProhibition && store.groupData.role === 3 || store.groupData.prohibitionTime != null">

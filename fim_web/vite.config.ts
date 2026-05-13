@@ -1,6 +1,7 @@
 import {fileURLToPath, URL} from 'node:url'
 import {defineConfig, loadEnv} from 'vite'
 import vue from '@vitejs/plugin-vue'
+import fs from 'node:fs'
 import type {ImportMetaEnv} from "./env";
 
 export default defineConfig(({mode}) => {
@@ -23,7 +24,7 @@ export default defineConfig(({mode}) => {
     },
     server: {
       host: "0.0.0.0",
-      port: 80,
+      port: 3000,
       proxy: {
         "/api/chat/ws":{
           target: serverUrl,

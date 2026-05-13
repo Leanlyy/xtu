@@ -104,4 +104,34 @@ function checkMenu(menu: string) {
     bottom: 20px;
   }
 }
+
+@media screen and (max-width: 1024px) {
+  .fim_slide {
+    width: 60px;
+    padding: 10px 0;
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+    }
+
+    .fim_menus {
+      margin-top: 10px;
+
+      > a {
+        margin-bottom: 10px;
+      }
+    }
+
+    .icon {
+      font-size: 18px;
+      width: 36px;
+      height: 36px;
+    }
+
+    .other {
+      bottom: 10px;
+    }
+  }
+}
 </style>

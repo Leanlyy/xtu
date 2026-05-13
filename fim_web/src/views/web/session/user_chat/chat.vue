@@ -312,4 +312,40 @@ async function more() {
   }
 }
 
+@media screen and (max-width: 1024px) {
+  .user_chat_inner_view {
+    .user_chat_inner_head {
+      height: calc(100% - 160px);
+
+      .msg_body {
+        padding: 8px 12px;
+      }
+    }
+
+    .user_chat_inner_menu {
+      i {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+      }
+    }
+
+    .user_chat_inner_action {
+      height: 90px;
+      padding: 8px 12px;
+
+      .icon {
+        .el-icon {
+          width: 36px;
+          height: 36px;
+        }
+
+        span {
+          font-size: 12px;
+        }
+      }
+    }
+  }
+}
+
 </style>

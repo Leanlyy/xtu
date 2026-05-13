@@ -51,6 +51,10 @@ export interface videoCallMsg {
     data?: any
     endTime?: string
     startTime?: string
+    callID?: string
+    targetUserID?: number
+    callerID?: number
+    callerName?: string
 }
 
 export interface withdrawMsg {

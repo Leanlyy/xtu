@@ -98,16 +98,21 @@ async function send() {
     return
   }
 
+  const content = iptRef.value?.innerText as string
+  if (!content.trim()) return
+  const burnPrefix = burnEnabled.value ? `[burn:${burnSeconds}]` : ''
+
   if (replyMsgVisible.value) {
     msg.replyMsg(props.id as number, {
       msgID: store.replayChatMsgData?.id as number,
-      content: iptRef.value?.innerText as string,
+      content: burnPrefix + content,
     })
     store.replayChatMsgData = undefined
   } else {
-    msg.textMsg(props.id as number, iptRef.value?.innerText as string);
+    msg.textMsg(props.id as number, burnPrefix + content);
   }
-  (document.querySelector(".editor") as HTMLDivElement).innerHTML = ""
+  burnEnabled.value = false
+  ;(document.querySelector(".editor") as HTMLDivElement).innerHTML = ""
 
 
 }
@@ -127,6 +132,8 @@ watch(() => store.replayChatMsgData, () => {
 
 
 const replyMsgVisible = ref(false)
+const burnEnabled = ref(false)
+const burnSeconds = 10
 
 function replyRemove() {
   store.replayChatMsgData = undefined
@@ -165,6 +172,7 @@ function keyDown(e: KeyboardEvent) {
     </div>
     <div class="editor" @keydown="keyDown" ref="iptRef" @paste="paste" contenteditable="true"></div>
     <div class="btn">
+      <span class="burn_toggle" :class="{ on: burnEnabled }" @click="burnEnabled = !burnEnabled" title="阅后即焚 10s">🔥{{ burnEnabled ? '10s' : '' }}</span>
       <el-button @click="send" size="small" type="primary">发送</el-button>
     </div>
   </div>
@@ -178,6 +186,24 @@ function keyDown(e: KeyboardEvent) {
     position: absolute;
     right: 10px;
     bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .burn_toggle {
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    user-select: none;
+    color: #999;
+    &.on {
+      color: #e6a23c;
+      border-color: #e6a23c;
+      background: #fdf6ec;
+    }
   }
 
   .reply_msg {

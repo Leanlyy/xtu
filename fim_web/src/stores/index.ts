@@ -9,6 +9,7 @@ import type {groupHistoryType, groupInfoType, groupUpdateRequest} from "@/api/gr
 import {groupDetailApi, groupUpdateInfoApi} from "@/api/group_api";
 import type {chatHistoryType} from "@/api/chat_api";
 import type {msgChatType} from "@/types/msg";
+import {groupCallManager} from "@/service/group_call_manager";
 
 interface userInfoType {
     exp: number
@@ -166,6 +167,9 @@ export const useStore = defineStore('counter', {
             // 去连ws
             this.initChatWs()
             this.initGroupWs()
+
+            // 初始化群视频通话管理器
+            groupCallManager.init(this.userInfo.userID, this.userInfo.nickname)
         },
         showMsgDateMethod(){
             this.showMsgDate = true
@@ -315,6 +319,7 @@ export const useStore = defineStore('counter', {
             ws.onmessage = (ev: MessageEvent) => {
                 try {
                     const data: chatHistoryType = JSON.parse(ev.data)
+                    console.log("[WS] user chat msg:", "type=", data.msg.type, "flag=", data.msg.videoCallMsg?.flag)
                     this.chatMsgData = data
                 } catch (e) {
                     console.log(e)
@@ -341,7 +346,14 @@ export const useStore = defineStore('counter', {
             ws.onmessage = (ev: MessageEvent) => {
                 try {
                     const data: groupHistoryType = JSON.parse(ev.data)
+                    if (data.msg?.type === 7) {
+                        console.log("[WS] group videoCallMsg RAW:", JSON.stringify(data.msg.videoCallMsg))
+                    }
                     this.groupMsgData = data
+                    // 路由群视频通话信令
+                    if (data.msg?.type === 7) {
+                        groupCallManager.handleSignal(data)
+                    }
                 } catch (e) {
                     console.log(e)
                     return

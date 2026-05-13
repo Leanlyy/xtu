@@ -108,5 +108,3 @@ export class Msg {
     }
 
 }
-
-new Msg("user")

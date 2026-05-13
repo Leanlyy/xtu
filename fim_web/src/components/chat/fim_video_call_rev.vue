@@ -19,31 +19,40 @@ const status = ref(0) // 0  等待接听   1 对话中
 
 
 watch(() => store.chatMsgData, () => {
+  console.log("[RECEIVER] msg received, type=", store.chatMsgData.msg.type, "flag=", store.chatMsgData.msg.videoCallMsg?.flag)
   if (store.chatMsgData.msg.type === 7) {
     if (store.chatMsgData.msg.videoCallMsg?.flag === 2) {
+      console.log("[RECEIVER] flag=2 → showing incoming call dialog")
       sendUser.userID = store.chatMsgData.sendUser.id
       sendUser.nickName = store.chatMsgData.sendUser.nickName
       visible.value = true
+      return
     }
 
-    if (!visible.value) return;
+    if (!visible.value) {
+      console.log("[RECEIVER] skip because visible=false")
+      return;
+    }
 
     if (store.chatMsgData.msg.videoCallMsg?.flag === 6) {
       // 对方挂断了
+      console.log("[RECEIVER] flag=6 → closing dialog")
       ElMessage.info("对方结束视频通话")
-      visible.value = false
-      status.value = 0
-      remoteVideo.value.srcObject = null
-        localVideo.value.srcObject = null
+      cleanupCall()
+      return;
+    }
+    if (store.chatMsgData.msg.videoCallMsg?.flag === 4) {
+      // 对方正常挂断（fallback，当 flag=6 没收到时）
+      console.log("[RECEIVER] flag=4 → closing dialog")
+      ElMessage.info("对方结束视频通话")
+      cleanupCall()
       return;
     }
     if (store.chatMsgData.msg.videoCallMsg?.flag === 3) {
-      // 对方挂断了
+      // 发起者已挂断
+      console.log("[RECEIVER] flag=3 → closing dialog")
       ElMessage.info("发起者已挂断")
-      visible.value = false
-      status.value = 0
-      remoteVideo.value.srcObject = null
-        localVideo.value.srcObject = null
+      cleanupCall()
       return;
     }
 
@@ -112,21 +121,31 @@ function startOffer() {
 
 
   }).catch((err) => {
-    ElMessage.error("无权限获取视频信息")
+    console.error("[RECEIVER] getUserMedia failed:", err.name, err.message)
+    ElMessage.error("摄像头获取失败: " + err.name + " - " + err.message)
+    // 释放已获取的 track
+    localStream.value?.getTracks().forEach(track => track.stop())
+    localStream.value = undefined
+    visible.value = false
   })
 }
 
-function stopVideoCall() {
-  // 结束视频通话
-  pc.value?.close()
-  msg.videoCallMsg(sendUser.userID, {
-    "flag": status.value === 1 ? 4 : 2,
-  })
-
+function cleanupCall() {
   visible.value = false
   status.value = 0
   remoteVideo.value.srcObject = null
   localVideo.value.srcObject = null
+  pc.value?.close()
+  localStream.value?.getTracks().forEach(track => track.stop())
+  localStream.value = undefined
+}
+
+function stopVideoCall() {
+  // 结束视频通话
+  msg.videoCallMsg(sendUser.userID, {
+    "flag": status.value === 1 ? 4 : 2,
+  })
+  cleanupCall()
   ElMessage.info("结束视频通话")
 }
 
@@ -261,6 +280,24 @@ function stopVideoCall() {
         object-fit: cover;
         z-index: 2;
       }
+    }
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .video_call_rev_dialog {
+    .el-dialog {
+      width: 90% !important;
+      margin: 0 auto;
+    }
+
+    .el-dialog__header {
+      height: 300px;
+    }
+
+    .remote_video {
+      width: 80px;
+      height: 120px;
     }
   }
 }

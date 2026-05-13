@@ -163,6 +163,10 @@ func groupChatHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			}
 
 			switch request.Msg.Type {
+			case ctype.VideoCallMsgType:
+				// 群视频通话信令，不入库，只广播给群在线成员
+				sendGroupOnlineUserMsg(svcCtx.DB, member, request.Msg, 0)
+				continue
 			case ctype.FileMsgType:
 				// 如果是文件类型，那么就要去请求文件rpc服务
 				nameList := strings.Split(request.Msg.FileMsg.Src, "/")

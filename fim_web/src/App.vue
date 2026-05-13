@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {useStore} from "@/stores";
+import {groupCallManager} from "@/service/group_call_manager";
 
 const store = useStore()
 store.loadToken()
@@ -7,6 +8,9 @@ store.loadTheme()
 store.getSettingsInfo()
 store.initChatWs()
 store.initGroupWs()
+if (store.isLogin) {
+  groupCallManager.init(store.userInfo.userID, store.userInfo.nickname)
+}
 </script>
 
 <template>

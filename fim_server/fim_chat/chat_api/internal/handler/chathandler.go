@@ -595,7 +595,6 @@ func sendRevUserMsg(revUserID uint, sendUserID uint, msg ctype.Msg) {
 			Msg:        msg,
 			CreatedAt:  time.Now(),
 		})
-		break
 	}
 
 }

@@ -198,13 +198,17 @@ type VoiceCallMsg struct {
 	EndReason int8      `json:"endReason"` // 结束原因 0 发起方挂断 1 接收方挂断  2  网络原因挂断  3 未打通
 }
 type VideoCallMsg struct {
-	StartTime time.Time `json:"startTime"` // 开始时间
-	EndTime   time.Time `json:"endTime"`   // 结束时间
-	EndReason int8      `json:"endReason"` // 结束原因 0 发起方挂断 1 接收方挂断  2  网络原因挂断  3 未打通
-	Flag      int8      `json:"flag"`      // 标识，标识客户端弹框的模式
-	Msg       string    `json:"msg"`
-	Type      string    `json:"type"`
-	Data      any       `json:"data"`
+	StartTime    time.Time `json:"startTime"`    // 开始时间
+	EndTime      time.Time `json:"endTime"`      // 结束时间
+	EndReason    int8      `json:"endReason"`    // 结束原因 0 发起方挂断 1 接收方挂断  2  网络原因挂断  3 未打通
+	Flag         int8      `json:"flag"`         // 标识，标识客户端弹框的模式
+	Msg          string    `json:"msg"`
+	Type         string    `json:"type"`
+	Data         any       `json:"data"`
+	CallID       string    `json:"callID,omitempty"`       // 群视频通话唯一标识
+	TargetUserID uint      `json:"targetUserID,omitempty"` // 定向信令目标用户ID
+	CallerID     uint      `json:"callerID,omitempty"`     // 发起者ID
+	CallerName   string    `json:"callerName,omitempty"`   // 发起者昵称
 }
 
 // WithdrawMsg 撤回消息

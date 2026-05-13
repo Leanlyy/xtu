@@ -79,7 +79,24 @@ async function getData() {
   data.list = newList
 }
 
+function hasUnread(record: sessionType): boolean {
+  const key = 'fim_last_seen'
+  const seen: Record<string, string> = JSON.parse(localStorage.getItem(key) || '{}')
+  const sessionKey = `${record.type}_${record.id}`
+  const lastSeen = seen[sessionKey]
+  if (!lastSeen) return !record.msgPreview ? false : true
+  return new Date(record.date) > new Date(lastSeen)
+}
+
+function markSeen(record: sessionType) {
+  const key = 'fim_last_seen'
+  const seen: Record<string, string> = JSON.parse(localStorage.getItem(key) || '{}')
+  seen[`${record.type}_${record.id}`] = new Date().toISOString()
+  localStorage.setItem(key, JSON.stringify(seen))
+}
+
 function goRouter(record: sessionType) {
+  markSeen(record)
   if (record.type === "user") {
     router.push({
       name: "session_user_chat",
@@ -186,9 +203,10 @@ async function groupChatTop(isTop: boolean, groupID: number) {
                 <fim_avatar shape="circle" :src="item.avatar"></fim_avatar>
                 <div class="info">
                   <el-text class="title" truncated style="max-width: 6rem">{{ item.title }}</el-text>
-                  <el-text class="msg" truncated>{{ item.msgPreview }}</el-text>
+                  <el-text class="msg" truncated>{{ item.msgPreview?.startsWith('[burn:') ? '⚡' : item.msgPreview }}</el-text>
                 </div>
                 <div class="date">{{ relativeCurrentTime(item.date) }}</div>
+                <div v-if="hasUnread(item)" class="unread_dot"></div>
               </div>
               <template #dropdown>
                 <el-dropdown-menu>
@@ -244,6 +262,17 @@ async function groupChatTop(isTop: boolean, groupID: number) {
         cursor: pointer;
         justify-content: space-between;
         position: relative;
+
+        .unread_dot {
+          position: absolute;
+          top: 4px;
+          right: 1px;
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background-color: #f56c6c;
+          z-index: 2;
+        }
 
         &:hover {
           background-color: var(--item_hover);
@@ -312,6 +341,42 @@ async function groupChatTop(isTop: boolean, groupID: number) {
   .session_main {
     width: calc(100% - 240px);
     height: 100%;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .session_view {
+    .session_slide {
+      width: 100%;
+      border-right: none;
+
+      .session_list {
+        .item {
+          padding: 12px;
+
+          .fim_avatar {
+            width: 44px;
+          }
+
+          .info {
+            width: calc(100% - 55px);
+          }
+
+          .date {
+            font-size: 11px;
+          }
+        }
+      }
+    }
+
+    .session_main {
+      width: 100%;
+      position: absolute;
+      left: 0;
+      top: 0;
+      background-color: var(--el-bg-color);
+      z-index: 10;
+    }
   }
 }
 </style>

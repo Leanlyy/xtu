@@ -107,4 +107,20 @@ initRouter()
   }
 
 }
+
+@media screen and (max-width: 600px) {
+  .fim_login {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+
+    .banner {
+      height: 120px;
+    }
+
+    .login_form {
+      padding: 20px 24px;
+    }
+  }
+}
 </style>
