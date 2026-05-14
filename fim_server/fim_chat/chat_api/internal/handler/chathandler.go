@@ -17,6 +17,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -66,7 +68,7 @@ func chatHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			if userWsInfo != nil && len(userWsInfo.WsClientMap) == 0 {
 				// 全退完了
 				delete(UserOnlineWsMap, req.UserID)
-				svcCtx.Redis.HDel("online", fmt.Sprintf("%d", req.UserID))
+				svcCtx.Redis.HDel(context.Background(), "online", fmt.Sprintf("%d", req.UserID))
 			}
 		}()
 		// 调用户服务，获取当前用户信息
@@ -107,7 +109,7 @@ func chatHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 
 		// 把在线的用户存进redis
-		svcCtx.Redis.HSet("online", fmt.Sprintf("%d", req.UserID), req.UserID)
+		svcCtx.Redis.HSet(context.Background(), "online", fmt.Sprintf("%d", req.UserID), req.UserID)
 		// 遍历在线的用户， 和当前这个人是好友的，就给他发送好友在线
 
 		// 先把所有在线的用户id取出来，以及待确认的用户id，然后传到用户rpc服务中
@@ -128,9 +130,21 @@ func chatHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		logx.Infof("用户上线：%s 用户id: %d", userInfo.Nickname, req.UserID)
 
+		// 查询隐身名单
+		var invisibleList []user_models.UserInvisibleModel
+		invisibleMap := map[uint]bool{}
+		svcCtx.DB.Where("user_id = ?", req.UserID).Select("invisible_user_id").Find(&invisibleList)
+		for _, inv := range invisibleList {
+			invisibleMap[inv.InvisibleUserID] = true
+		}
+
 		for _, info := range friendRes.FriendList {
 			// 因为自己可以加自己为好友，自己上线没必要给自己发
 			if uint(info.UserId) == req.UserID {
+				continue
+			}
+			// 如果该好友在隐身名单中，跳过上线通知
+			if invisibleMap[uint(info.UserId)] {
 				continue
 			}
 			friend, ok := UserOnlineWsMap[uint(info.UserId)]
@@ -203,8 +217,8 @@ func chatHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 					continue
 				}
 			}
-			// 判断type  1 - 14
-			if !(request.Msg.Type >= 1 && request.Msg.Type <= 14) {
+			// 判断type  1 - 15
+			if !(request.Msg.Type >= 1 && request.Msg.Type <= 15) {
 				SendTipErrMsg(conn, "消息类型错误")
 				continue
 			}
@@ -639,6 +653,12 @@ func InsertMsgByChat(db *gorm.DB, revUserId uint, sendUserID uint, msg ctype.Msg
 		MsgType:    msg.Type,
 		Msg:        msg,
 	}
+	// 解析定时自毁时长
+	if msg.Type == ctype.TextMsgType && msg.TextMsg != nil {
+		if m := parseBurnDuration(msg.TextMsg.Content); m > 0 {
+			chatModel.BurnDuration = m
+		}
+	}
 	chatModel.MsgPreview = chatModel.MsgPreviewMethod()
 	err := db.Create(&chatModel).Error
 	if err != nil {
@@ -650,6 +670,17 @@ func InsertMsgByChat(db *gorm.DB, revUserId uint, sendUserID uint, msg ctype.Msg
 		SendTipErrMsg(sendUser.CurrentConn, "消息保存失败")
 	}
 	return chatModel.ID
+}
+
+// parseBurnDuration 解析 [burn:秒数] 前缀，返回秒数
+func parseBurnDuration(content string) int {
+	re := regexp.MustCompile(`^\[burn:(\d+)\]`)
+	m := re.FindStringSubmatch(content)
+	if len(m) == 2 {
+		sec, _ := strconv.Atoi(m[1])
+		return sec
+	}
+	return 0
 }
 
 // SendMsgByUser 发消息 给谁发 谁发的

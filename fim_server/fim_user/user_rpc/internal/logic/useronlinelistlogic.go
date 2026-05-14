@@ -26,7 +26,7 @@ func NewUserOnlineListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Us
 
 func (l *UserOnlineListLogic) UserOnlineList(in *user_rpc.UserOnlineListRequest) (resp *user_rpc.UserOnlineListResponse, err error) {
 	resp = new(user_rpc.UserOnlineListResponse)
-	onlineMap := l.svcCtx.Redis.HGetAll("online").Val()
+	onlineMap := l.svcCtx.Redis.HGetAll(context.Background(), "online").Val()
 	for key, _ := range onlineMap {
 		val, err1 := strconv.Atoi(key)
 		if err1 != nil {

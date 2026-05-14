@@ -23,6 +23,10 @@ type UserConfModel struct {
 	CurtailAddUser       bool                        `json:"curtailAddUser"`               // 限制加人
 	CurtailCreateGroup   bool                        `json:"curtailCreateGroup"`           // 限制建群
 	CurtailInGroupChat   bool                        `json:"curtailInGroupChat"`           // 限制加群
+	HideIP               bool                        `json:"hideIP"`                       // 隐藏IP
+	HideTyping           bool                        `json:"hideTyping"`                   // 隐藏输入状态
+	DisableReadReceipt   bool                        `json:"disableReadReceipt"`           // 关闭已读回执
+	SafePin              string                      `gorm:"size:64" json:"-"`            // 保险箱密码 bcrypt 哈希
 }
 
 // ProblemCount 问题的个数

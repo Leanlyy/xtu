@@ -10,6 +10,8 @@ import {groupDetailApi, groupUpdateInfoApi} from "@/api/group_api";
 import type {chatHistoryType} from "@/api/chat_api";
 import type {msgChatType} from "@/types/msg";
 import {groupCallManager} from "@/service/group_call_manager";
+import {e2eeService} from "@/service/e2ee_service";
+import {userInfoUpdateApi} from "@/api/user_api";
 
 interface userInfoType {
     exp: number
@@ -170,6 +172,9 @@ export const useStore = defineStore('counter', {
 
             // 初始化群视频通话管理器
             groupCallManager.init(this.userInfo.userID, this.userInfo.nickname)
+
+            // 初始化 E2EE 身份密钥（异步，不阻塞）
+            this.initE2EEKeys()
         },
         showMsgDateMethod(){
             this.showMsgDate = true
@@ -204,6 +209,21 @@ export const useStore = defineStore('counter', {
                 return
             }
             this.userConfInfo = res.data
+        },
+        // 初始化 E2EE 身份密钥
+        async initE2EEKeys() {
+            try {
+                const { publicKeyBase64 } = await e2eeService.getOrCreateIdentityKeys()
+                // 如果服务端还没有公钥，上传
+                if (!this.userConfInfo.publicKey) {
+                    const res = await userInfoUpdateApi({ publicKey: publicKeyBase64 })
+                    if (!res.code) {
+                        this.userConfInfo.publicKey = publicKeyBase64
+                    }
+                }
+            } catch (e) {
+                console.error("E2EE 密钥初始化失败", e)
+            }
         },
         // 获取系统信息
         async getSettingsInfo() {

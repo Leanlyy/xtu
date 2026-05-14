@@ -53,7 +53,7 @@ func (l *FriendListLogic) FriendList(req *types.FriendListRequest) (resp *types.
 	})
 
 	// 查哪些用户在线
-	onlineMap := l.svcCtx.Redis.HGetAll("online").Val()
+	onlineMap := l.svcCtx.Redis.HGetAll(context.Background(), "online").Val()
 	var onlineUserMap = map[uint]bool{}
 	for key, _ := range onlineMap {
 		val, err1 := strconv.Atoi(key)
@@ -62,6 +62,14 @@ func (l *FriendListLogic) FriendList(req *types.FriendListRequest) (resp *types.
 			continue
 		}
 		onlineUserMap[uint(val)] = true
+	}
+
+	// 查哪些好友对我隐身（user_invisible_models.invisible_user_id = 我）
+	var invisibleRows []user_models.UserInvisibleModel
+	l.svcCtx.DB.Where("invisible_user_id = ?", req.UserID).Select("user_id").Find(&invisibleRows)
+	invisibleToMe := map[uint]bool{}
+	for _, row := range invisibleRows {
+		invisibleToMe[row.UserID] = true
 	}
 
 	var list []types.FriendInfoResponse
@@ -76,7 +84,7 @@ func (l *FriendListLogic) FriendList(req *types.FriendListRequest) (resp *types.
 				Abstract: friend.RevUserModel.Abstract,
 				Avatar:   friend.RevUserModel.Avatar,
 				Notice:   friend.SenUserNotice,
-				IsOnline: onlineUserMap[friend.RevUserID],
+				IsOnline: onlineUserMap[friend.RevUserID] && !invisibleToMe[friend.RevUserID],
 			}
 		}
 		if friend.RevUserID == req.UserID {
@@ -87,7 +95,7 @@ func (l *FriendListLogic) FriendList(req *types.FriendListRequest) (resp *types.
 				Abstract: friend.SendUserModel.Abstract,
 				Avatar:   friend.SendUserModel.Avatar,
 				Notice:   friend.RevUserNotice,
-				IsOnline: onlineUserMap[friend.SendUserID],
+				IsOnline: onlineUserMap[friend.SendUserID] && !invisibleToMe[friend.SendUserID],
 			}
 		}
 		list = append(list, info)

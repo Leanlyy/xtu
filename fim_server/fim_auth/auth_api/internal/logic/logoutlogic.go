@@ -41,7 +41,7 @@ func (l *LogoutLogic) Logout(token string) (resp string, err error) {
 	expiration := payload.ExpiresAt.Time.Sub(now)
 
 	key := fmt.Sprintf("logout_%s", token)
-	l.svcCtx.Redis.SetNX(key, "", expiration)
+	l.svcCtx.Redis.SetNX(context.Background(), key, "", expiration)
 	resp = "注销成功"
 	return
 }

@@ -1,9 +1,10 @@
 package group_models
 
 import (
+	"context"
 	"fim_server/common/models"
 	"fmt"
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 	"time"
 )
@@ -24,7 +25,7 @@ func (gm GroupMemberModel) GetProhibitionTime(client *redis.Client, db *gorm.DB)
 	if gm.ProhibitionTime == nil {
 		return nil
 	}
-	t, err := client.TTL(fmt.Sprintf("prohibition__%d", gm.ID)).Result()
+	t, err := client.TTL(context.Background(), fmt.Sprintf("prohibition__%d", gm.ID)).Result()
 	if err != nil {
 		// 查不到就说明过期了 就把这个值改回去
 		db.Model(&gm).Update("prohibition_time", nil)

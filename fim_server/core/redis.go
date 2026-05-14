@@ -2,20 +2,20 @@ package core
 
 import (
 	"context"
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	"time"
 )
 
 func InitRedis(addr, pwd string, db int) (client *redis.Client) {
 	client = redis.NewClient(&redis.Options{
 		Addr:     addr,
-		Password: pwd, // no password set
-		DB:       db,  // use default DB
-		PoolSize: 100, // 连接池大小
+		Password: pwd,
+		DB:       db,
+		PoolSize: 100,
 	})
-	_, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
-	_, err := client.Ping().Result()
+	_, err := client.Ping(ctx).Result()
 	if err != nil {
 		panic(err)
 		return

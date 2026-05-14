@@ -11,7 +11,7 @@ import (
 	"fim_server/fim_group/group_rpc/types/group_rpc"
 	"fim_server/fim_user/user_rpc/types/user_rpc"
 	"fim_server/fim_user/user_rpc/users"
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	"github.com/zeromicro/go-zero/zrpc"
 	"gorm.io/gorm"
 	"net/http"
@@ -28,11 +28,11 @@ type ServiceContext struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	mysqlDb := core.InitGorm(c.Mysql.DataSource)
+	db := core.InitGorm(c.Pgsql.DataSource)
 	client := core.InitRedis(c.Redis.Addr, c.Redis.Pwd, c.Redis.DB)
 	return &ServiceContext{
 		Config:          c,
-		DB:              mysqlDb,
+		DB:              db,
 		UserRpc:         users.NewUsers(zrpc.MustNewClient(c.UserRpc, zrpc.WithUnaryClientInterceptor(zrpc_interceptor.ClientInfoInterceptor))),
 		GroupRpc:        groups.NewGroups(zrpc.MustNewClient(c.GroupRpc, zrpc.WithUnaryClientInterceptor(zrpc_interceptor.ClientInfoInterceptor))),
 		FileRpc:         files.NewFiles(zrpc.MustNewClient(c.FileRpc, zrpc.WithUnaryClientInterceptor(zrpc_interceptor.ClientInfoInterceptor))),

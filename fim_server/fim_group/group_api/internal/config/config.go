@@ -8,7 +8,7 @@ import (
 type Config struct {
 	rest.RestConf
 	Etcd  string
-	Mysql struct {
+	Pgsql struct {
 		DataSource string
 	}
 	UserRpc  zrpc.RpcClientConf

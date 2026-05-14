@@ -40,17 +40,21 @@ func (l *UserInfoLogic) UserInfo(req *types.UserInfoRequest) (resp *types.UserIn
 	}
 
 	resp = &types.UserInfoResponse{
-		UserID:        user.ID,
-		Nickname:      user.Nickname,
-		Abstract:      user.Abstract,
-		Avatar:        user.Avatar,
-		RecallMessage: user.UserConfModel.RecallMessage,
-		FriendOnline:  user.UserConfModel.FriendOnline,
-		Sound:         user.UserConfModel.Sound,
-		SecureLink:    user.UserConfModel.SecureLink,
-		SavePwd:       user.UserConfModel.SavePwd,
-		SearchUser:    user.UserConfModel.SearchUser,
-		Verification:  user.UserConfModel.Verification,
+		UserID:             user.ID,
+		Nickname:           user.Nickname,
+		Abstract:           user.Abstract,
+		Avatar:             user.Avatar,
+		PublicKey:          user.PublicKey,
+		RecallMessage:      user.UserConfModel.RecallMessage,
+		FriendOnline:       user.UserConfModel.FriendOnline,
+		Sound:              user.UserConfModel.Sound,
+		SecureLink:         user.UserConfModel.SecureLink,
+		SavePwd:            user.UserConfModel.SavePwd,
+		SearchUser:         user.UserConfModel.SearchUser,
+		Verification:       user.UserConfModel.Verification,
+		HideIP:             user.UserConfModel.HideIP,
+		HideTyping:         user.UserConfModel.HideTyping,
+		DisableReadReceipt: user.UserConfModel.DisableReadReceipt,
 	}
 	if user.UserConfModel.VerificationQuestion != nil {
 		resp.VerificationQuestion = &types.VerificationQuestion{

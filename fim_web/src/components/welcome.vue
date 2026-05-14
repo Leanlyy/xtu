@@ -10,7 +10,7 @@
         TomTato是一款基于vue3+go-zero的前后端微服务项目
       </p>
       <p>
-        构建基于Go语言的即时通讯系统，采用微服务架构、MySQL数据库、Redis缓存以及go-zero框架，提供一个高效、稳定、可扩展的即时通讯平台。
+        构建基于Go语言的即时通讯系统，采用微服务架构、WebRTC通信、PostgreSQL数据库、Redis缓存以及go-zero框架，提供一个高效、稳定、可扩展的即时通讯平台。
       </p>
     </div>
 

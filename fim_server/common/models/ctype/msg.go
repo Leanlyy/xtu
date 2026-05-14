@@ -25,6 +25,7 @@ const (
 	TipMsgType
 	FriendOnlineMsgType
 	ImageTextMsgType
+	EncryptedMsgType
 )
 
 type Msg struct {
@@ -43,6 +44,7 @@ type Msg struct {
 	TipMsg          *TipMsg          `json:"tipMsg,omitempty"`          // 提示消息 一般是不入库的
 	FriendOnlineMsg *FriendOnlineMsg `json:"friendOnlineMsg,omitempty"` // 好友上线提醒 不入库的
 	ImageTextMsg    *ImageTextMsg    `json:"imageTextMsg,omitempty"`    // 图文消息
+	EncryptedMsg    *EncryptedMsg    `json:"encryptedMsg,omitempty"`    // 加密消息
 }
 
 func (msg Msg) MsgPreview() string {
@@ -75,6 +77,8 @@ func (msg Msg) MsgPreview() string {
 		return "[@消息] - " + msg.AtMsg.Content
 	case 14:
 		return "[图文消息]"
+	case 15:
+		return "[加密消息]"
 	}
 	return "[未知消息]"
 }
@@ -106,7 +110,11 @@ func (msg Msg) Validate() error {
 			return errors.New("图文消息不能为空")
 		}
 		return msg.ImageTextMsg.Validate()
-
+	case EncryptedMsgType:
+		if msg.EncryptedMsg == nil {
+			return errors.New("加密消息不能为空")
+		}
+		return msg.EncryptedMsg.Validate()
 	}
 	return nil
 }
@@ -271,5 +279,20 @@ func (t ImageTextMsg) Validate() error {
 		return errors.New("图文消息非法")
 	}
 
+	return nil
+}
+
+type EncryptedMsg struct {
+	Ciphertext string `json:"ciphertext"` // base64 密文
+	IV         string `json:"iv"`         // base64 IV
+}
+
+func (e EncryptedMsg) Validate() error {
+	if e.Ciphertext == "" {
+		return errors.New("加密消息密文不能为空")
+	}
+	if e.IV == "" {
+		return errors.New("加密消息IV不能为空")
+	}
 	return nil
 }

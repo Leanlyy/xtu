@@ -9,7 +9,7 @@ import type {
   replyMsg,
   videoCallMsg,
   videoMsg,
-  voiceMsg, withdrawMsg
+  voiceMsg, withdrawMsg, encryptedMsg
 } from "@/types/msg";
 import Image_text_msg from "@/components/msg/image_text_msg.vue";
 import Video_msg from "@/components/msg/video_msg.vue";
@@ -29,6 +29,8 @@ import type {baseResponse} from "@/api";
 import {chatDeleteApi} from "@/api/chat_api";
 import {groupChatDeleteApi} from "@/api/group_api";
 import {Msg} from "@/service/send_msg";
+import {e2eeService} from "@/service/e2ee_service";
+import {friendDetailApi} from "@/api/user_api";
 
 const route = useRoute()
 const eStore = eventStore()
@@ -159,6 +161,47 @@ onUnmounted(() => {
   if (burnTimer) clearInterval(burnTimer)
 })
 
+// E2EE 解密状态
+const decryptedText = ref('')
+const decryptError = ref('')
+const isDecrypting = ref(false)
+
+async function decryptMessage() {
+  if (decryptedText.value || decryptError.value) return
+  if (props.data.msg.type !== 15 || !props.data.msg.encryptedMsg) return
+  isDecrypting.value = true
+  try {
+    // 对于自己发出的加密消息，好友是接收方（route.params.id）
+    // 对于收到的加密消息，好友是发送方（props.data.user.id）
+    const friendID = props.data.isMe
+      ? Number(route.params.id)
+      : props.data.user.id
+    const res = await friendDetailApi({ friendID })
+    const publicKey = res.data?.publicKey
+    if (!publicKey) {
+      decryptError.value = '对方公钥不可用'
+      isDecrypting.value = false
+      return
+    }
+    const sharedKey = await e2eeService.getConversationKey(friendID, publicKey)
+    const plain = await e2eeService.decrypt(
+      props.data.msg.encryptedMsg.ciphertext,
+      props.data.msg.encryptedMsg.iv,
+      sharedKey
+    )
+    decryptedText.value = plain
+  } catch (e: any) {
+    decryptError.value = e.message || '解密失败'
+  } finally {
+    isDecrypting.value = false
+  }
+}
+
+// 自动尝试解密（非群聊）
+if (props.data.msg.type === 15 && props.type === 'user') {
+  decryptMessage()
+}
+
 defineExpose({
   closeCheck
 })
@@ -206,6 +249,13 @@ defineExpose({
                        :is-me="props.data.isMe"></reply_msg>
             <image_text_msg v-else-if="props.data.msg.type === 14"
                             :data="props.data.msg?.imageTextMsg as imageTextMsg"></image_text_msg>
+            <div class="text_msg encrypted_msg" v-else-if="props.data.msg.type === 15"
+                 @click="decryptMessage">
+              <span v-if="isDecrypting">🔓 解密中...</span>
+              <span v-else-if="decryptError">❌ {{ decryptError }}</span>
+              <span v-else-if="decryptedText">{{ decryptedText }}</span>
+              <span v-else class="encrypted_placeholder">🔒 [加密消息] 点击解密</span>
+            </div>
           </div>
           <template #dropdown>
             <el-dropdown-menu>
@@ -230,6 +280,7 @@ defineExpose({
 .burn_timer { color: #e6a23c; font-size: 12px; }
 .burn_msg { border: 1px dashed #e6a23c; }
 .burn_gone { color: #999; font-style: italic; font-size: 12px; }
+.encrypted_placeholder { color: #67c23a; cursor: pointer; }
 
 .fim_msg {
   display: flex;
@@ -280,7 +331,7 @@ defineExpose({
       justify-content: start;
 
 
-      &.t_1, &.t_5, &.t_7, &.t_14, &.t_9 {
+      &.t_1, &.t_5, &.t_7, &.t_14, &.t_9, &.t_15 {
         &::before {
           position: absolute;
           content: "";
@@ -295,7 +346,7 @@ defineExpose({
       }
 
 
-      .text_msg {
+      .text_msg, .encrypted_msg {
         font-size: 14px;
         color: var(--text_color);
         background-color: var(--item_hover);
@@ -342,7 +393,7 @@ defineExpose({
           border-left-color: var(--msg_active_color);
         }
 
-        .text_msg {
+        .text_msg, .encrypted_msg {
           background-color: var(--msg_active_color);
           color: white;
         }

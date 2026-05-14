@@ -14,5 +14,6 @@ type UserModel struct {
 	Role           int8           `json:"role"`                          // 角色 1 管理员  2 普通用户
 	OpenID         string         `gorm:"size:64" json:"-"`              // 第三方平台登录的凭证
 	RegisterSource string         `gorm:"size:16" json:"registerSource"` // 注册来源
+	PublicKey      string         `gorm:"size:512" json:"publicKey"`     // E2EE 公钥 (SPKI base64)
 	UserConfModel  *UserConfModel `gorm:"foreignKey:UserID" json:"UserConfModel"`
 }

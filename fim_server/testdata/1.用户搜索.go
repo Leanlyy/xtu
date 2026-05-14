@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	db := core.InitGorm("root:root@tcp(127.0.0.1:3306)/fim_server_db?charset=utf8mb4&parseTime=True&loc=Local")
+	db := core.InitGorm("host=127.0.0.1 user=root password=root dbname=fim_server_db port=5432 sslmode=disable TimeZone=Asia/Shanghai")
 
 	key := "3"
 	friends, count, err := list_query.ListQuery(db, user_models.UserConfModel{}, list_query.Option{

@@ -95,6 +95,10 @@ func (l *UserListLogic) UserList(req *types.UserListRequest) (resp *types.UserLi
 			CurtailCreateGroup: model.UserConfModel.CurtailCreateGroup,
 			CurtailInGroupChat: model.UserConfModel.CurtailInGroupChat,
 		}
+		if model.UserConfModel.HideIP {
+			info.IP = "已隐藏"
+			info.Addr = "已隐藏"
+		}
 		if chatResponse.Result[uint32(model.ID)] != nil {
 			info.SendMsgCount = int(chatResponse.Result[uint32(model.ID)].SendMsgCount)
 		}

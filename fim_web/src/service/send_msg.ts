@@ -107,4 +107,12 @@ export class Msg {
         })
     }
 
+    // 加密文本消息
+    encryptedTextMsg(id: number, encryptedMsg: { ciphertext: string, iv: string }) {
+        this.send(id, {
+            type: 15,
+            encryptedMsg
+        })
+    }
+
 }

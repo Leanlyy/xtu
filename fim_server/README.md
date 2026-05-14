@@ -25,7 +25,7 @@
 
 相关技术栈（后端）：
 
-go-zero，gorm,  redis，mysql，kafka， docker-compose
+go-zero，gorm,  redis，postgresql，kafka， docker-compose
 
 
 ## 系统架构图

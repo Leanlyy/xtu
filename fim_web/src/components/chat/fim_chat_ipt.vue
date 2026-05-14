@@ -7,6 +7,8 @@ import {useStore} from "@/stores";
 import {dateTimeFormat} from "@/utils/date";
 import type {msgChatType} from "@/types/msg";
 import {Msg} from "@/service/send_msg";
+import {e2eeService} from "@/service/e2ee_service";
+import {friendDetailApi} from "@/api/user_api";
 
 const store = useStore()
 
@@ -100,18 +102,36 @@ async function send() {
 
   const content = iptRef.value?.innerText as string
   if (!content.trim()) return
-  const burnPrefix = burnEnabled.value ? `[burn:${burnSeconds}]` : ''
+  const burnPrefix = burnEnabled.value ? `[burn:${burnSeconds.value}]` : ''
+  const fullContent = burnPrefix + content
 
-  if (replyMsgVisible.value) {
+  // E2EE 加密发送
+  if (e2eeEnabled.value && props.type === 'user') {
+    try {
+      const friendRes = await friendDetailApi({ friendID: props.id })
+      const friendPublicKey = friendRes.data?.publicKey
+      if (!friendPublicKey) {
+        ElMessage.error('对方未开启加密通信，无法发送加密消息')
+        return
+      }
+      const sharedKey = await e2eeService.getConversationKey(props.id, friendPublicKey)
+      const encrypted = await e2eeService.encrypt(fullContent, sharedKey)
+      msg.encryptedTextMsg(props.id as number, encrypted)
+    } catch (e: any) {
+      ElMessage.error('加密失败: ' + (e.message || '未知错误'))
+      return
+    }
+  } else if (replyMsgVisible.value) {
     msg.replyMsg(props.id as number, {
       msgID: store.replayChatMsgData?.id as number,
-      content: burnPrefix + content,
+      content: fullContent,
     })
     store.replayChatMsgData = undefined
   } else {
-    msg.textMsg(props.id as number, burnPrefix + content);
+    msg.textMsg(props.id as number, fullContent);
   }
   burnEnabled.value = false
+  e2eeEnabled.value = false
   ;(document.querySelector(".editor") as HTMLDivElement).innerHTML = ""
 
 
@@ -133,7 +153,26 @@ watch(() => store.replayChatMsgData, () => {
 
 const replyMsgVisible = ref(false)
 const burnEnabled = ref(false)
-const burnSeconds = 10
+const burnSeconds = ref(10)
+const e2eeEnabled = ref(false)
+
+const burnOptions = [
+  { label: '10秒', value: 10 },
+  { label: '5分钟', value: 300 },
+  { label: '1小时', value: 3600 },
+  { label: '1天', value: 86400 },
+  { label: '1周', value: 604800 },
+]
+
+// 从 localStorage 读取该好友的 E2EE 开关状态
+const e2eeStorageKey = `fim_e2ee_${props.id}`
+const savedE2EE = localStorage.getItem(e2eeStorageKey)
+if (savedE2EE === '1') {
+    e2eeEnabled.value = true
+}
+watch(e2eeEnabled, (val) => {
+    localStorage.setItem(e2eeStorageKey, val ? '1' : '0')
+})
 
 function replyRemove() {
   store.replayChatMsgData = undefined
@@ -172,7 +211,18 @@ function keyDown(e: KeyboardEvent) {
     </div>
     <div class="editor" @keydown="keyDown" ref="iptRef" @paste="paste" contenteditable="true"></div>
     <div class="btn">
-      <span class="burn_toggle" :class="{ on: burnEnabled }" @click="burnEnabled = !burnEnabled" title="阅后即焚 10s">🔥{{ burnEnabled ? '10s' : '' }}</span>
+      <span class="e2ee_toggle" v-if="type === 'user'" :class="{ on: e2eeEnabled }" @click="e2eeEnabled = !e2eeEnabled" title="端到端加密">🔒</span>
+      <el-dropdown v-if="burnEnabled" size="small" @command="(cmd: number) => { burnSeconds = cmd }">
+        <span class="burn_toggle on">🔥{{ burnOptions.find(o => o.value === burnSeconds)?.label }}</span>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item v-for="opt in burnOptions" :key="opt.value" :command="opt.value">
+              {{ opt.label }}
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+      <span v-else class="burn_toggle" @click="burnEnabled = true">🔥</span>
       <el-button @click="send" size="small" type="primary">发送</el-button>
     </div>
   </div>
@@ -191,7 +241,8 @@ function keyDown(e: KeyboardEvent) {
     gap: 8px;
   }
 
-  .burn_toggle {
+  .burn_toggle,
+  .e2ee_toggle {
     font-size: 14px;
     cursor: pointer;
     padding: 2px 6px;
@@ -204,6 +255,11 @@ function keyDown(e: KeyboardEvent) {
       border-color: #e6a23c;
       background: #fdf6ec;
     }
+  }
+  .e2ee_toggle.on {
+    color: #67c23a;
+    border-color: #67c23a;
+    background: #f0f9eb;
   }
 
   .reply_msg {

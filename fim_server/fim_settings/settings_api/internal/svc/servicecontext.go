@@ -15,10 +15,10 @@ type ServiceContext struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	mysqlDb := core.InitGorm(c.Mysql.DataSource)
+	db := core.InitGorm(c.Pgsql.DataSource)
 	return &ServiceContext{
 		Config:          c,
-		DB:              mysqlDb,
+		DB:              db,
 		AdminMiddleware: middleware.NewAdminMiddleware().Handle,
 	}
 }

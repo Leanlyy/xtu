@@ -16,6 +16,7 @@ export interface userConfType {
     "nickname": string
     "abstract": string
     "avatar": string
+    "publicKey"?: string // E2EE 公钥
     "recallMessage"?: string // 撤回消息的提示词
     "friendOnline": boolean // 好友上线提醒
     "sound": boolean // 声音
@@ -24,6 +25,9 @@ export interface userConfType {
     "searchUser": number
     "verification": number
     "verificationQuestion"?: verificationQuestionType
+    "hideIP": boolean // 隐藏IP
+    "hideTyping": boolean // 隐藏输入状态
+    "disableReadReceipt": boolean // 关闭已读回执
 }
 
 // 获取用户配置信息
@@ -35,6 +39,7 @@ export interface userConfUpdateType {
     "nickname"?: string
     "abstract"?: string
     "avatar"?: string
+    "publicKey"?: string // E2EE 公钥
     "recallMessage"?: string // 撤回消息的提示词
     "friendOnline"?: boolean
     "sound"?: boolean
@@ -43,6 +48,9 @@ export interface userConfUpdateType {
     "searchUser"?: number
     "verification"?: number
     "verificationQuestion"?: verificationQuestionType
+    "hideIP"?: boolean
+    "hideTyping"?: boolean
+    "disableReadReceipt"?: boolean
 }
 
 
@@ -56,6 +64,7 @@ export interface friendType {
     "nickname": string
     "abstract": string
     "avatar": string
+    "publicKey"?: string
     "notice": string
     "isOnline": boolean
 }
@@ -181,4 +190,53 @@ export function friendRemoveApi(friendId: number): Promise<baseResponse<string>>
             "friendId": friendId,
         }
     })
+}
+
+export interface invisibleInfo {
+    invisibleUserID: number
+    nickname: string
+    avatar: string
+}
+
+export function invisibleAddApi(invisibleUserID: number): Promise<baseResponse<string>> {
+    return useAxios.post("/api/user/invisible", { invisibleUserID })
+}
+
+export function invisibleDeleteApi(invisibleUserID: number): Promise<baseResponse<string>> {
+    return useAxios.delete("/api/user/invisible", {
+        data: { invisibleUserID }
+    })
+}
+
+export function invisibleListApi(): Promise<baseResponse<listResponse<invisibleInfo>>> {
+    return useAxios.get("/api/user/invisible")
+}
+
+export interface safeSessionInfo {
+    targetType: string
+    targetID: number
+    nickname: string
+    avatar: string
+}
+
+export function safeVerifyApi(pin: string): Promise<baseResponse<{ valid: boolean }>> {
+    return useAxios.post("/api/user/safe_verify", { pin })
+}
+
+export function safeSessionAddApi(targetType: string, targetID: number): Promise<baseResponse<string>> {
+    return useAxios.post("/api/user/safe_session", { targetType, targetID })
+}
+
+export function safeSessionDeleteApi(targetType: string, targetID: number): Promise<baseResponse<string>> {
+    return useAxios.delete("/api/user/safe_session", {
+        data: { targetType, targetID }
+    })
+}
+
+export function safeSessionListApi(pin: string): Promise<baseResponse<listResponse<safeSessionInfo>>> {
+    return useAxios.get("/api/user/safe_session", { params: { pin } })
+}
+
+export function safePinUpdateApi(safePin: string): Promise<baseResponse<string>> {
+    return useAxios.put("/api/user/user_info", { safePin })
 }

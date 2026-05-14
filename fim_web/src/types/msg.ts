@@ -30,6 +30,11 @@ export interface imageTextMsg {
     content: string
 }
 
+export interface encryptedMsg {
+    ciphertext: string
+    iv: string
+}
+
 export interface voiceMsg {
     src: string
     time: number
@@ -74,6 +79,7 @@ export interface msgType {
     "replyMsg"?: replyMsg // 9
     "tipMsg"?: tipMsg // 12
     "imageTextMsg"?: imageTextMsg // 14
+    "encryptedMsg"?: encryptedMsg // 15
 }
 
 export interface msgChatType {

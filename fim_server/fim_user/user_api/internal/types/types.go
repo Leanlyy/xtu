@@ -20,6 +20,7 @@ type UserInfoResponse struct {
 	Nickname             string                `json:"nickname"`
 	Abstract             string                `json:"abstract"`
 	Avatar               string                `json:"avatar"`
+	PublicKey            string                `json:"publicKey"`
 	RecallMessage        *string               `json:"recallMessage"`
 	FriendOnline         bool                  `json:"friendOnline"`
 	Sound                bool                  `json:"sound"`
@@ -28,6 +29,9 @@ type UserInfoResponse struct {
 	SearchUser           int8                  `json:"searchUser"`
 	Verification         int8                  `json:"verification"`
 	VerificationQuestion *VerificationQuestion `json:"verificationQuestion"`
+	HideIP               bool                  `json:"hideIP"`
+	HideTyping           bool                  `json:"hideTyping"`
+	DisableReadReceipt   bool                  `json:"disableReadReceipt"`
 }
 
 type UserInfoUpdateRequest struct {
@@ -35,6 +39,7 @@ type UserInfoUpdateRequest struct {
 	Nickname             *string               `json:"nickname,optional" user:"nickname"`
 	Abstract             *string               `json:"abstract,optional" user:"abstract"`
 	Avatar               *string               `json:"avatar,optional" user:"avatar"`
+	PublicKey            *string               `json:"publicKey,optional" user:"public_key"`
 	RecallMessage        *string               `json:"recallMessage,optional" user_conf:"recall_message"`
 	FriendOnline         *bool                 `json:"friendOnline,optional" user_conf:"friend_online"`
 	Sound                *bool                 `json:"sound,optional" user_conf:"sound"`
@@ -43,6 +48,10 @@ type UserInfoUpdateRequest struct {
 	SearchUser           *int8                 `json:"searchUser,optional" user_conf:"search_user"`
 	Verification         *int8                 `json:"verification,optional" user_conf:"verification"`
 	VerificationQuestion *VerificationQuestion `json:"verificationQuestion,optional" user_conf:"verification_question"`
+	HideIP               *bool                 `json:"hideIP,optional" user_conf:"hide_ip"`
+	HideTyping           *bool                 `json:"hideTyping,optional" user_conf:"hide_typing"`
+	DisableReadReceipt   *bool                 `json:"disableReadReceipt,optional" user_conf:"disable_read_receipt"`
+	SafePin              *string               `json:"safePin,optional" user_conf:"safe_pin"`
 }
 
 type UserInfoUpdateResponse struct {
@@ -55,12 +64,13 @@ type FriendInfoRequest struct {
 }
 
 type FriendInfoResponse struct {
-	UserID   uint   `json:"userID"`
-	Nickname string `json:"nickname"`
-	Abstract string `json:"abstract"`
-	Avatar   string `json:"avatar"`
-	Notice   string `json:"notice"`
-	IsOnline bool   `json:"isOnline"` // 是否在线
+	UserID    uint   `json:"userID"`
+	Nickname  string `json:"nickname"`
+	Abstract  string `json:"abstract"`
+	Avatar    string `json:"avatar"`
+	PublicKey string `json:"publicKey"`
+	Notice    string `json:"notice"`
+	IsOnline  bool   `json:"isOnline"` // 是否在线
 }
 
 type FriendListRequest struct {
@@ -212,4 +222,77 @@ type UserDeleteRequest struct {
 }
 
 type UserDeleteResponse struct {
+}
+
+type SafeVerifyRequest struct {
+	UserID uint   `header:"User-ID"`
+	Pin    string `json:"pin"`
+}
+
+type SafeVerifyResponse struct {
+	Valid bool `json:"valid"`
+}
+
+type InvisibleAddRequest struct {
+	UserID          uint `header:"User-ID"`
+	InvisibleUserID uint `json:"invisibleUserID"`
+}
+
+type InvisibleAddResponse struct {
+}
+
+type InvisibleDeleteRequest struct {
+	UserID          uint `header:"User-ID"`
+	InvisibleUserID uint `json:"invisibleUserID"`
+}
+
+type InvisibleDeleteResponse struct {
+}
+
+type InvisibleListRequest struct {
+	UserID uint `header:"User-ID"`
+}
+
+type InvisibleInfo struct {
+	InvisibleUserID uint   `json:"invisibleUserID"`
+	Nickname        string `json:"nickname"`
+	Avatar          string `json:"avatar"`
+}
+
+type InvisibleListResponse struct {
+	List []InvisibleInfo `json:"list"`
+}
+
+type SafeSessionAddRequest struct {
+	UserID     uint   `header:"User-ID"`
+	TargetType string `json:"targetType"`
+	TargetID   uint   `json:"targetID"`
+}
+
+type SafeSessionAddResponse struct {
+}
+
+type SafeSessionDeleteRequest struct {
+	UserID     uint   `header:"User-ID"`
+	TargetType string `json:"targetType"`
+	TargetID   uint   `json:"targetID"`
+}
+
+type SafeSessionDeleteResponse struct {
+}
+
+type SafeSessionListRequest struct {
+	UserID uint   `header:"User-ID"`
+	Pin    string `form:"pin"`
+}
+
+type SafeSessionInfo struct {
+	TargetType string `json:"targetType"`
+	TargetID   uint   `json:"targetID"`
+	Nickname   string `json:"nickname"`
+	Avatar     string `json:"avatar"`
+}
+
+type SafeSessionListResponse struct {
+	List []SafeSessionInfo `json:"list"`
 }

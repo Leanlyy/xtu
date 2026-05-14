@@ -52,9 +52,9 @@ func (l *GroupProhibitionUpdateLogic) GroupProhibitionUpdate(req *types.GroupPro
 	key := fmt.Sprintf("prohibition__%d", member1.ID)
 	if req.ProhibitionTime != nil {
 		// 给redis设置一个key，过期时间是xxxx
-		l.svcCtx.Redis.Set(key, "1", time.Duration(*req.ProhibitionTime)*time.Minute)
+		l.svcCtx.Redis.Set(context.Background(), key, "1", time.Duration(*req.ProhibitionTime)*time.Minute)
 	} else {
-		l.svcCtx.Redis.Del(key)
+		l.svcCtx.Redis.Del(context.Background(), key)
 	}
 	return
 }

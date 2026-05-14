@@ -8,6 +8,7 @@ import (
 	"fim_server/fim_chat/chat_api/internal/svc"
 	"fim_server/fim_chat/chat_api/internal/types"
 	"fim_server/fim_chat/chat_models"
+	"fim_server/fim_user/user_models"
 	"fim_server/fim_user/user_rpc/types/user_rpc"
 	"fmt"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -102,6 +103,22 @@ func (l *ChatSessionLogic) ChatSession(req *types.ChatSessionRequest) (resp *typ
 		onlineUserMap[uint(u)] = true
 	}
 
+	// 隐身过滤：找出对当前用户隐身的好友 user_id
+	var invisibleRows []user_models.UserInvisibleModel
+	l.svcCtx.DB.Where("invisible_user_id = ?", req.UserID).Select("user_id").Find(&invisibleRows)
+	invisibleToMe := map[uint]bool{}
+	for _, row := range invisibleRows {
+		invisibleToMe[row.UserID] = true
+	}
+
+	// 保密会话过滤：默认会话列表中隐藏已加入保险箱的会话
+	var safeRows []user_models.UserSafeSessionModel
+	l.svcCtx.DB.Where("user_id = ? and target_type = ?", req.UserID, "user").Select("target_id").Find(&safeRows)
+	safeMap := map[uint]bool{}
+	for _, row := range safeRows {
+		safeMap[row.TargetID] = true
+	}
+
 	var list = make([]types.ChatSession, 0)
 	for _, data := range chatList {
 		s := types.ChatSession{
@@ -125,7 +142,10 @@ func (l *ChatSessionLogic) ChatSession(req *types.ChatSessionRequest) (resp *typ
 			s.Avatar = response.UserInfo[uint32(s.UserID)].Avatar
 			s.Nickname = response.UserInfo[uint32(s.UserID)].NickName
 		}
-		s.IsOnlone = onlineUserMap[s.UserID]
+		if safeMap[s.UserID] {
+			continue
+		}
+		s.IsOnlone = onlineUserMap[s.UserID] && !invisibleToMe[s.UserID]
 
 		list = append(list, s)
 	}

@@ -46,7 +46,7 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationRequest) (
 		return
 	}
 
-	_, err = l.svcCtx.Redis.Get(fmt.Sprintf("logout_%s", req.Token)).Result()
+	_, err = l.svcCtx.Redis.Get(context.Background(), fmt.Sprintf("logout_%s", req.Token)).Result()
 	if err == nil {
 		logx.Error("在黑名单中")
 		err = errors.New("认证失败")

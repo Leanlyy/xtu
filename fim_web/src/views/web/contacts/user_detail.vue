@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {friendRemoveApi, friendUpdateNicknameApi} from "@/api/user_api";
-import {nextTick, reactive, ref, watch} from "vue";
+import {friendRemoveApi, friendUpdateNicknameApi, invisibleAddApi, invisibleDeleteApi, invisibleListApi} from "@/api/user_api";
+import {nextTick, onMounted, reactive, ref, watch} from "vue";
 import type {friendType} from "@/api/user_api";
 import {useRoute} from "vue-router";
 import {friendDetailApi} from "@/api/user_api";
@@ -21,6 +21,8 @@ const userDetail = reactive<friendType>({
   isOnline: false,
 })
 
+const isInvisible = ref(false)
+
 async function getData() {
   let res = await friendDetailApi({friendID: Number(route.params.id)})
   if (res.code) {
@@ -30,9 +32,37 @@ async function getData() {
   Object.assign(userDetail, res.data)
 }
 
+async function checkInvisible() {
+  const res = await invisibleListApi()
+  if (!res.code && res.data) {
+    isInvisible.value = res.data.list.some(item => item.invisibleUserID === Number(route.params.id))
+  }
+}
+
 watch(() => route.params.id, () => {
   getData()
+  checkInvisible()
 }, {immediate: true})
+
+async function toggleInvisible() {
+  if (isInvisible.value) {
+    const res = await invisibleDeleteApi(Number(route.params.id))
+    if (res.code) {
+      ElMessage.error(res.msg)
+      return
+    }
+    isInvisible.value = false
+    ElMessage.success('已取消隐身')
+  } else {
+    const res = await invisibleAddApi(Number(route.params.id))
+    if (res.code) {
+      ElMessage.error(res.msg)
+      return
+    }
+    isInvisible.value = true
+    ElMessage.success('已对其隐身')
+  }
+}
 
 
 const visible = ref(false)
@@ -137,6 +167,7 @@ async function friendRemove() {
                 <el-dropdown-item @click="goUserChat">发送消息</el-dropdown-item>
                 <el-dropdown-item @click="goUserInfo">用户资料</el-dropdown-item>
                 <el-dropdown-item @click="updateNoticeShow">修改备注</el-dropdown-item>
+                <el-dropdown-item @click="toggleInvisible">{{ isInvisible ? '取消隐身' : '对其隐身' }}</el-dropdown-item>
                 <el-dropdown-item @click="friendRemove" style="color: red">删除用户</el-dropdown-item>
               </el-dropdown-menu>
             </template>

@@ -24,12 +24,12 @@ type ServiceContext struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	mysqlDb := core.InitGorm(c.Mysql.DataSource)
+	db := core.InitGorm(c.Pgsql.DataSource)
 
 	kqClient := kq.NewPusher(c.KqPusherConf.Brokers, c.KqPusherConf.Topic)
 	return &ServiceContext{
 		Config:          c,
-		DB:              mysqlDb,
+		DB:              db,
 		UserRpc:         users.NewUsers(zrpc.MustNewClient(c.UserRpc, zrpc.WithUnaryClientInterceptor(zrpc_interceptor.ClientInfoInterceptor))),
 		AdminMiddleware: middleware.NewAdminMiddleware().Handle,
 		KqPusherClient:  kqClient,
