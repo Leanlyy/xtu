@@ -44,6 +44,9 @@ const userConfInfo: userConfType = {
     savePwd: false,
     searchUser: 0,
     verification: 0,
+    hideIP: false,
+    hideTyping: false,
+    disableReadReceipt: false,
 }
 
 
@@ -366,21 +369,25 @@ export const useStore = defineStore('counter', {
             ws.onmessage = (ev: MessageEvent) => {
                 try {
                     const data: groupHistoryType = JSON.parse(ev.data)
+                    console.log("[WS-group] msg type=", data.msg?.type, "groupID=", data.groupID, "userID=", data.userID)
                     if (data.msg?.type === 7) {
-                        console.log("[WS] group videoCallMsg RAW:", JSON.stringify(data.msg.videoCallMsg))
+                        console.log("[WS-group] VIDEO_CALL msg:", JSON.stringify(data.msg.videoCallMsg))
                     }
                     this.groupMsgData = data
-                    // 路由群视频通话信令
                     if (data.msg?.type === 7) {
+                        console.log("[WS-group] → routing to handleSignal, data keys:", Object.keys(data))
                         groupCallManager.handleSignal(data)
                     }
                 } catch (e) {
-                    console.log(e)
+                    console.log("[WS-group] parse error:", e)
                     return
                 }
             }
             ws.onerror = (ev: Event) => {
-                console.log(ev)
+                console.log("[WS-group] error:", ev)
+            }
+            ws.onclose = (ev: CloseEvent) => {
+                console.log("[WS-group] closed:", ev.code, ev.reason)
             }
             this.groupWs = ws
         },

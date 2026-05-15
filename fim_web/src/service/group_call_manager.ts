@@ -71,7 +71,7 @@ export class GroupCallManager {
                 callID: this.callID.value,
                 callerID: this.myUserID,
                 callerName: this.myNickname,
-                data: { callerID: this.myUserID, callerName: this.myNickname }
+                data: { callID: this.callID.value, callerID: this.myUserID, callerName: this.myNickname }
             })
             ElMessage.success("已发起群视频通话")
         } catch (err: any) {
@@ -222,17 +222,24 @@ export class GroupCallManager {
         if (msg.type !== 7 || !msg.videoCallMsg) return
 
         const vc = msg.videoCallMsg
+        // 兜底：旧版后端可能丢失 callID/callerID/callerName，从 data 里取
+        const callID = vc.callID || (vc.data as any)?.callID || ""
+        const callerID = vc.callerID || (vc.data as any)?.callerID || 0
+        const callerName = vc.callerName || (vc.data as any)?.callerName || ""
+        console.log("[GC] handleSignal ENTER callID=", callID, "myCallID=", this.callID.value, "flag=", vc.flag, "type=", vc.type, "active=", this.active.value, "myUserID=", this.myUserID, "fromUserID=", data.userID)
 
-        if (vc.callID && vc.callID !== this.callID.value) {
+        if (callID && callID !== this.callID.value) {
+            console.log("[GC] different callID branch, checking: active=", this.active.value, "flag=", vc.flag, "type=", vc.type)
             if (!this.active.value && vc.flag === 0 && vc.type === "group_call_init") {
-                const callerID = vc.callerID || (vc.data as any)?.callerID || 0
-                const callerName = vc.callerName || (vc.data as any)?.callerName || ""
+                console.log("[GC] ✅ INCOMING CALL! caller=", callerName, "groupID=", data.groupID, "callID=", callID)
                 this.incomingCall.value = {
                     groupID: data.groupID || 0,
-                    callID: vc.callID,
+                    callID: callID,
                     callerID,
                     callerName
                 }
+            } else {
+                console.log("[GC] incoming conditions NOT met, returning. active=", this.active.value, "flag=", vc.flag, "type=", vc.type)
             }
             return
         }
@@ -273,31 +280,51 @@ export class GroupCallManager {
     }
 
     private async handleWebRTCSignal(vc: videoCallMsg, fromUserID: number, fromNickname: string = "") {
-        console.log("[GroupCall] handleWebRTCSignal fromUserID=", fromUserID, "targetUserID=", vc.targetUserID, "myUserID=", this.myUserID, "type=", vc.type)
-        if (!vc.targetUserID || vc.targetUserID !== this.myUserID) {
-            console.log("[GroupCall] SKIP - target mismatch")
+        // 旧后端会丢 targetUserID/callID 等字段，统一从 data 兜底
+        const targetUserID = vc.targetUserID || (vc.data as any)?._targetUserID || 0
+        const peer = this.findPeer(fromUserID)
+
+        console.log("[GC] signal type=", vc.type, "from=", fromUserID, "target=", targetUserID, "myID=", this.myUserID, "peerExists=", !!peer)
+
+        // 有 targetUserID 且不匹配 → 不是给我的，跳过
+        if (targetUserID && targetUserID !== this.myUserID) {
+            console.log("[GC] SKIP - target mismatch")
             return
         }
 
-        switch (vc.type) {
-            case "offer":
-                if (vc.data) {
-                    if (!this.findPeer(fromUserID)) {
-                        await this.createPeerConnection(fromUserID, fromNickname)
-                    }
-                    await this.handleOffer(fromUserID, vc.data)
+        if (vc.type === "offer") {
+            if (vc.data) {
+                if (!peer) {
+                    await this.createPeerConnection(fromUserID, fromNickname)
                 }
-                break
-            case "answer":
-                if (vc.data) {
-                    await this.handleAnswer(fromUserID, vc.data)
-                }
-                break
-            case "ice":
-                if (vc.data) {
+                await this.handleOffer(fromUserID, vc.data)
+            }
+            return
+        }
+
+        // answer/ice: 必须有已存在的 peer
+        if (!peer) {
+            console.log("[GC] SKIP - no peer for", fromUserID)
+            return
+        }
+
+        if (vc.type === "answer") {
+            // 只在 offerer 状态接收 answer，避免重复处理
+            if (peer.pc.signalingState !== "have-local-offer") {
+                console.warn("[GC] SKIP answer - state:", peer.pc.signalingState)
+                return
+            }
+            if (vc.data) {
+                await this.handleAnswer(fromUserID, vc.data)
+            }
+        } else if (vc.type === "ice") {
+            if (vc.data) {
+                try {
                     await this.handleIceCandidate(fromUserID, vc.data)
+                } catch (e) {
+                    console.warn("[GC] ICE fail for", fromUserID, e)
                 }
-                break
+            }
         }
     }
 
@@ -318,12 +345,15 @@ export class GroupCallManager {
 
         pc.onicecandidate = (event) => {
             if (event.candidate && this.msg) {
+                const candidateJson = event.candidate.toJSON()
+                // 嵌入 _targetUserID，旧后端不会丢失 data 内字段
+                ;(candidateJson as any)._targetUserID = targetUserID
                 this.msg.videoCallMsg(this.groupID.value, {
                     flag: 9,
                     type: "ice",
                     callID: this.callID.value,
                     targetUserID: targetUserID,
-                    data: event.candidate.toJSON()
+                    data: candidateJson
                 })
             }
         }
@@ -362,8 +392,9 @@ export class GroupCallManager {
         if (!peer) return
 
         try {
-            const offer = await peer.pc.createOffer()
+            const offer: any = await peer.pc.createOffer()
             await peer.pc.setLocalDescription(offer)
+            offer._targetUserID = targetUserID
             if (this.msg) {
                 this.msg.videoCallMsg(this.groupID.value, {
                     flag: 9,
@@ -384,8 +415,9 @@ export class GroupCallManager {
 
         try {
             await peer.pc.setRemoteDescription(new RTCSessionDescription(offer))
-            const answer = await peer.pc.createAnswer()
+            const answer: any = await peer.pc.createAnswer()
             await peer.pc.setLocalDescription(answer)
+            answer._targetUserID = fromUserID
             if (this.msg) {
                 this.msg.videoCallMsg(this.groupID.value, {
                     flag: 9,

@@ -375,11 +375,22 @@ func sendGroupOnlineUserMsg(db *gorm.DB, member group_models.GroupMemberModel, m
 
 	// 查在线的用户列表
 	userOnlineIDList := getOnlineUserIDList()
-	// 查这个群的成员 并且在线
+
+	// 诊断日志：打印视频通话信令信息
+	vcFlag := -1
+	vcType := ""
+	if msg.VideoCallMsg != nil {
+		vcFlag = int(msg.VideoCallMsg.Flag)
+		vcType = msg.VideoCallMsg.Type
+	}
+	logx.Infof("[群消息] 当前在线用户: %v, 发送者: %d, 群: %d, msgType: %d, flag: %d, type: %s",
+		userOnlineIDList, member.UserID, member.GroupID, msg.Type, vcFlag, vcType)
 	var groupMemberOnlineIDList []uint
 	db.Model(group_models.GroupMemberModel{}).
 		Where("group_id = ? and user_id in ?", member.GroupID, userOnlineIDList).
 		Select("user_id").Scan(&groupMemberOnlineIDList)
+
+	logx.Infof("[群消息] 群 %d 在线成员: %v, 将广播给 %d 人", member.GroupID, groupMemberOnlineIDList, len(groupMemberOnlineIDList))
 
 	// 构造响应
 	var chatResponse = ChatResponse{
